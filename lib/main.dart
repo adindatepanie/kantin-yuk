@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 void main() {
@@ -36,6 +37,33 @@ class _KantinWebViewState extends State<KantinWebView> {
   int _progress = 0;
   bool _hasError = false;
 
+  Future<void> _openExternalUrl(String rawUrl) async {
+    Uri? targetUri;
+
+    if (rawUrl.startsWith('intent://')) {
+      final fallbackMatch = RegExp(r'S\.browser_fallback_url=([^;]+)').firstMatch(rawUrl);
+      if (fallbackMatch != null) {
+        final decodedFallback = Uri.decodeComponent(fallbackMatch.group(1)!);
+        targetUri = Uri.tryParse(decodedFallback);
+      }
+
+      if (targetUri == null) {
+        final withoutIntentPrefix = rawUrl.replaceFirst('intent://', '');
+        final hashIndex = withoutIntentPrefix.indexOf('#Intent');
+        final cleanPath = hashIndex >= 0
+            ? withoutIntentPrefix.substring(0, hashIndex)
+            : withoutIntentPrefix;
+        targetUri = Uri.tryParse('https://$cleanPath');
+      }
+    } else {
+      targetUri = Uri.tryParse(rawUrl);
+    }
+
+    if (targetUri != null && await canLaunchUrl(targetUri)) {
+      await launchUrl(targetUri, mode: LaunchMode.externalApplication);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -44,6 +72,17 @@ class _KantinWebViewState extends State<KantinWebView> {
       ..setBackgroundColor(Colors.white)
       ..setNavigationDelegate(
         NavigationDelegate(
+          onNavigationRequest: (NavigationRequest request) {
+            final uri = Uri.tryParse(request.url);
+            final scheme = uri?.scheme.toLowerCase() ?? '';
+
+            if (scheme == 'http' || scheme == 'https') {
+              return NavigationDecision.navigate;
+            }
+
+            _openExternalUrl(request.url);
+            return NavigationDecision.prevent;
+          },
           onProgress: (int progress) {
             if (!mounted) return;
             setState(() {
