@@ -41,7 +41,8 @@ class _KantinWebViewState extends State<KantinWebView> {
     Uri? targetUri;
 
     if (rawUrl.startsWith('intent://')) {
-      final fallbackMatch = RegExp(r'S\.browser_fallback_url=([^;]+)').firstMatch(rawUrl);
+      final fallbackMatch =
+          RegExp(r'S\.browser_fallback_url=([^;]+)').firstMatch(rawUrl);
       if (fallbackMatch != null) {
         final decodedFallback = Uri.decodeComponent(fallbackMatch.group(1)!);
         targetUri = Uri.tryParse(decodedFallback);
@@ -59,8 +60,10 @@ class _KantinWebViewState extends State<KantinWebView> {
       targetUri = Uri.tryParse(rawUrl);
     }
 
-    if (targetUri != null && await canLaunchUrl(targetUri)) {
-      await launchUrl(targetUri, mode: LaunchMode.externalApplication);
+    if (targetUri != null) {
+      try {
+        await launchUrl(targetUri, mode: LaunchMode.externalApplication);
+      } catch (_) {}
     }
   }
 
