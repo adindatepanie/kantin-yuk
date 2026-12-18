@@ -6,8 +6,8 @@ plugins {
 
 android {
 lint {
-        checkReleaseBuilds false
-        abortOnError false
+        checkReleaseBuilds = false
+        abortOnError = false
     }
     namespace = "com.example.kantin_yuk"
     compileSdk = flutter.compileSdkVersion
